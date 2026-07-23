@@ -1,5 +1,6 @@
 import ast
 import json
+import os
 
 import pandas as pd
 import requests
@@ -19,7 +20,7 @@ def reiterate_plan(steps, query):
                             json={"file": prod_descriptions["collection_name"]})
     try:
         catalog = json.loads(response.text)
-    except:
+    except Exception:
         catalog = ""
 
     sys_prompt = """ Your task is to decide wheather a plan is executable or not, and if it is not executable how to fix the plan
@@ -128,19 +129,32 @@ def critique_plan(steps, query):
     while num_iterations < 3 :
         response = reiterate_plan(steps, query)
         if not response["decision"]:
-            tmp = correct_plan(steps,response["instructions"])
-            if isinstance(list(tmp.values())[0], list):
+            tmp = correct_plan(steps, response["instructions"])
+            if isinstance(tmp, dict) and "plans" in tmp:
                 steps = tmp
-            elif isinstance(list(tmp.values())[0], dict):
-                steps = correct_plan(steps,response["instructions"])["plans"]
-            num_iterations+= 1
+            elif isinstance(tmp, dict) and tmp and isinstance(list(tmp.values())[0], list):
+                steps = {"plans": list(tmp.values())[0]}
+            else:
+                print(f"[critic] unexpected correction output "
+                      f"(type={type(tmp).__name__}); keeping previous plan")
+            num_iterations += 1
         else:
             break
-    try:
-        steps = ast.literal_eval(steps)
-        steps = manual_correction(steps)
-    except:
-        pass
+
+    if isinstance(steps, str):
+        try:
+            steps = ast.literal_eval(steps)
+        except (ValueError, SyntaxError):
+            try:
+                steps = json.loads(steps)
+            except json.JSONDecodeError as e:
+                print(f"[critic] could not parse corrected plan, returning as-is: {e}")
+                return steps
+    if isinstance(steps, dict) and "plans" in steps:
+        try:
+            steps = manual_correction(steps)
+        except Exception as e:
+            print(f"[critic] manual_correction failed: {e}")
 
     return steps
 
@@ -154,11 +168,17 @@ def correct_run(file, evidence=True):
         else:
             modded_query = f"The query i want to solve: {row['query']}"
 
-        tmp = critique_plan(row["response"],modded_query)
+        try:
+            tmp = critique_plan(row["response"], modded_query)
+        except Exception as e:
+            print(f"[critic] question_id={row.get('question_id', '?')} "
+                  f"correction failed, keeping original plan: {e}")
+            tmp = row["response"]
         res.append(tmp)
 
     df["response"] = res
-    df.to_csv(f"{file}_cirtiqued_single",index=False)
+    base, _ = os.path.splitext(file)
+    df.to_csv(f"{base}_critiqued.csv", index=False)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,2 @@
+"(CAST(sum(t2.overall_rating) AS FLOAT) / ""nullif""(count(t2.id), 0))"
+61.666668

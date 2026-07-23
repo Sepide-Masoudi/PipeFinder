@@ -1,4 +1,32 @@
-import ast
+"""
+prototype_evaluation.py  (FULL REPLACEMENT)
+
+Location: Backend/evaluation/prototype_evaluation.py
+Run from: Backend/evaluation
+
+What changed vs. the old version:
+  * generate_plan: no bare excepts - every failure is recorded with its
+    message in an 'agent_error_msg' column; evidence NaN -> "" instead of
+    dropping rows; works with any experiment index CSV (55 or 500 queries).
+  * evaluate_plans: fixed the broken converters key, exceptions logged.
+  * evaluate_results: the ~20 per-question hardcoded patches and the
+    first-column-only comparison are GONE - scoring is delegated to
+    score_run.score_file, which uses the value-based comparator
+    (compare_results.py).
+  * __main__ actually runs (the old one called functions that don't exist).
+
+Usage:
+    python prototype_evaluation.py generate --testfile "Test Files/prototype_eval.csv"
+    python prototype_evaluation.py plans    --runfile  my_run.csv
+    python prototype_evaluation.py score    --runfile  my_run.csv \
+        --refs "Ground Truth/references"
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
 import time
 from datetime import datetime
 
@@ -7,258 +35,145 @@ import pandas as pd
 from dotenv import load_dotenv
 from tqdm import tqdm
 
-from Backend.Agent import execute
-from Backend.Agent.Agent import init_agent
-from Backend.evaluation import metrics
+# make `Backend.*` importable when run from Backend/evaluation
+_REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", ".."))
+if _REPO_ROOT not in sys.path:
+    sys.path.insert(0, _REPO_ROOT)
 
 load_dotenv()
-pd.set_option('display.max_columns', None)
-
-def _eval_rows(ref, test):
-    tp = 0
-    fp = 0
-    fn = 0
-
-    for i in range(test.shape[0]):
-        found = False
-        test_tmp = np.asarray(test.iloc[i])
-        for j in range(ref.shape[0]):
-            ref_tmp = np.asarray(ref.iloc[j])
-            if np.array_equal(test_tmp, ref_tmp):
-                found = True
-
-        if found:
-            tp += 1
-        else:
-            fp += 1
-
-    for i in range(ref.shape[0]):
-        found = False
-        ref_tmp = np.asarray(ref.iloc[i])
-        for j in range(test.shape[0]):
-            test_tmp = np.asarray(test.iloc[j])
-            if np.array_equal(test_tmp, ref_tmp):
-                found = True
-
-        if not found:
-            fn += 1
-    try :
-        p = tp / (tp + fp)
-    except ZeroDivisionError:
-        p = 0
-
-    try :
-        r = tp / (tp + fn)
-    except ZeroDivisionError:
-        r = 0
-
-    return p, r
+pd.set_option("display.max_columns", None)
 
 
-def _eval_by_index(ref, test,columns):
-    ref = set(ref[columns].tolist())
-    test = set(test[columns].tolist())
+# --------------------------------------------------------------------------
+# plan generation
+# --------------------------------------------------------------------------
+def generate_plan(testfile: str = os.path.join("Test Files", "prototype_eval.csv"),
+                  tag: str = "run",
+                  dual_prompt: bool = True) -> str:
+    """Run the agent over every query in the experiment index CSV.
 
+    Writes <tag>_<timestamp>.csv containing the original columns plus
+    response / agent_error / agent_error_msg / agent_time.
+    Returns the output path.
+    """
+    from Backend.Agent.Agent import init_agent  # imported here: needs LLM env
 
-    tp = len(ref & test)
-    fn = len(ref - test)
-    fp = len(test - ref)
+    df = pd.read_csv(testfile)
+    if "query" not in df.columns:
+        raise SystemExit(f"{testfile} has no 'query' column")
+    df = df.dropna(subset=["query"]).reset_index(drop=True)
+    if "evidence" not in df.columns:
+        df["evidence"] = ""
+    df["evidence"] = df["evidence"].fillna("")
 
+    agent = init_agent(dual_prompt=dual_prompt)
 
-    return tp / (tp + fp), tp / (tp + fn)
-
-
-def generate_plan():
-
-    df = pd.read_csv("Test Files/prototype_eval.csv")
-    df = df.dropna()
-
-    res = {"response": [], "agent_error": [], "time": []}
-    agent = init_agent(dual_prompt=True)
-
-    for index, row in tqdm(df.iterrows()):
+    responses, errors, error_msgs, times = [], [], [], []
+    for _, row in tqdm(df.iterrows(), total=len(df)):
+        start = time.time()
         try:
-            start = time.time()
-            response = agent.invoke({'query': row["query"],"evidence":row["evidence"]})['output']
+            out = agent.invoke({"query": row["query"],
+                                "evidence": row["evidence"]})["output"]
+            responses.append(out)
+            errors.append(0)
+            error_msgs.append("")
+        except Exception as e:  # noqa: BLE001 - recorded per query
+            responses.append("")
+            errors.append(1)
+            error_msgs.append(f"{type(e).__name__}: {e}"[:400])
+        times.append(time.time() - start)
 
-            end = time.time()
-            res["time"].append(end - start)
-            res["response"].append(response)
-            res["agent_error"].append(0)
-        except:
-            end = time.time()
-            res["response"].append("")
-            res["agent_error"].append(1)
-            res["time"].append(end - start)
+    df["response"] = responses
+    df["agent_error"] = errors
+    df["agent_error_msg"] = error_msgs
+    df["agent_time"] = times
 
-
-    df["response"] = res["response"]
-    df["agent_error"] = res["agent_error"]
-    df["agent_time"] = res["time"]
     timestamp = datetime.now().strftime("%Y-%m-%d-%H-%M")
-    df.to_csv(f"prototype_eval_column_info_{timestamp}.csv", index=False)
+    out_path = f"{tag}_{timestamp}.csv"
+    df.to_csv(out_path, index=False)
+    n_err = int(df["agent_error"].sum())
+    print(f"wrote {out_path}  ({len(df)} queries, {n_err} agent errors)")
+    return out_path
 
-def evaluate_plans(file):
-    df = pd.read_csv(file)
-    truth = pd.read_csv("plans_ground_truth.csv",converters={'"plan"': pd.eval})
 
-    res = {"planRecall": [], "jaccard": [],"planPrecision": []}
+# --------------------------------------------------------------------------
+# plan-structure comparison against expert plans (the 55 hand-made ones)
+# --------------------------------------------------------------------------
+def evaluate_plans(runfile: str,
+                   truthfile: str = "plans_ground_truth.csv"):
+    """Compare generated plans structurally with the expert ground-truth
+    plans (planPrecision / planRecall / jaccard from metrics.py)."""
+    from Backend.evaluation import metrics  # local import: pulls LLM deps
 
-    for index, row in tqdm(df.iterrows()):
-        plan = truth[truth["question_id"] == row["question_id"]]["plan"].values[0]
+    df = pd.read_csv(runfile)
+    truth = pd.read_csv(truthfile)
+
+    rec, jac, prec, errs = [], [], [], []
+    for _, row in tqdm(df.iterrows(), total=len(df)):
+        match = truth[truth["question_id"] == row["question_id"]]
+        if match.empty:
+            rec.append(np.nan); jac.append(np.nan); prec.append(np.nan)
+            errs.append("no ground-truth plan")
+            continue
+        plan = match["plan"].values[0]
         try:
-            res["planRecall"].append(metrics.planRecall(row["response"], str(plan)))
-            res["jaccard"].append(metrics.jaccard(row["response"], str(plan)))
-            res["planPrecision"].append(metrics.planPrecision(row["response"], str(plan)))
+            rec.append(metrics.planRecall(row["response"], str(plan)))
+            jac.append(metrics.jaccard(row["response"], str(plan)))
+            prec.append(metrics.planPrecision(row["response"], str(plan)))
+            errs.append("")
+        except Exception as e:  # noqa: BLE001 - recorded per query
+            rec.append(np.nan); jac.append(np.nan); prec.append(np.nan)
+            errs.append(f"{type(e).__name__}: {e}"[:200])
 
-        except:
-            res["planRecall"].append(np.NaN)
-            res["jaccard"].append(np.NaN)
-            res["planPrecision"].append(np.NaN)
-
-    df["planRecall"] = res["planRecall"]
-    df["jaccard"] = res["jaccard"]
-    df["planPrecision"] = res["planPrecision"]
-
-    df.to_csv(file, index=False)
-
-def evaluate_results(file):
-    df = pd.read_csv(file)
-
-    precision = []
-    recall = []
-    execution_error = []
-
-    for index, row in tqdm(df.iterrows()):
-        df2 = pd.read_csv(f"Ground Truth/{int(row['question_id'])}.csv")
+    df["planRecall"] = rec
+    df["jaccard"] = jac
+    df["planPrecision"] = prec
+    df["plan_eval_error"] = errs
+    df.to_csv(runfile, index=False)
+    print(df[["planRecall", "jaccard", "planPrecision"]].describe())
 
 
-        # wrong query number but spread across to many files to change
-        if row["question_id"] == 773:
-            df2 = pd.read_csv(f"Ground Truth/724.csv")
-
-        try:
-            p = execute.execute(ast.literal_eval(row["response"]))
-
-            p = p.replace({np.nan: "None"})
-            df2 = df2.replace({np.nan: "None"})
-
-            # diffrent order evaluates as diffrent results
-            if isinstance(df2, pd.DataFrame):
-                df2 = df2.reindex(sorted(df2.columns), axis=1)
-
-            if isinstance(df2, pd.DataFrame):
-                df2= df2.reindex(sorted(df2.columns), axis=1)
+# --------------------------------------------------------------------------
+# execution scoring (delegated to the new harness)
+# --------------------------------------------------------------------------
+def evaluate_results(runfile: str,
+                     refs_dir: str = os.path.join("Ground Truth", "references"),
+                     allow_extra_columns: bool = True):
+    """Execute every generated plan and score it against the gold-SQL
+    reference results. Requires data_mesh (:5000) and
+    transformation_server (:5200) to be running."""
+    from score_run import score_file
+    return score_file(runfile, refs_dir=refs_dir,
+                      allow_extra_columns=allow_extra_columns)
 
 
-            # small changes to ensure the same format/column names for refrence and test
-            if row["question_id"] == 344:
-                p = p.rename(columns={"id_cards": "id"})
-            if row["question_id"] == 786:
-                p = p.to_frame().T
-                p = p.rename(columns={"hero_id": "count(T1.hero_id)"})
-            if row["question_id"] == 875:
-                p = p.rename(columns={"url_seasons": "url"})
-            if row["question_id"] == 1096:
-                df2 = df2.rename(columns={"""(CAST(sum(t2.overall_rating) AS FLOAT) / "nullif"(count(t2.id), 0))""": "overall_rating"})
-            if row["question_id"] == 1032:
-                p = p.rename(columns={"count": "max_count"})
-            if row["question_id"] == 1114:
-                p = p.to_frame().T
-                df2 = df2.rename(columns={"""(CAST(sum(t2.overall_rating) AS FLOAT) / "nullif"(count(t2.id), 0))""": "0"})
-            if row["question_id"] == 1405:
-                p = p.rename(columns={"amount": "sum(T2.amount)"})
-            if row["question_id"] == 39:
-                p = p.to_frame().T
-                p = p.rename(columns={"0": "avg(T1.NumTstTakr)"})
-            if row["question_id"] == 1247:
-                p = p.to_frame().T
-                p = p.rename(columns={"0": "count(DISTINCT T1.ID)"})
-            if row["question_id"] == 1251:
-                p = p.to_frame().T
-                p = p.rename(columns={"0": "count(DISTINCT T1.ID)"})
-            if row["question_id"] == 92:
-                p = p.to_frame().T
-                p = p.rename(columns={"0": "count(DISTINCT T2.district_id)"})
-            if row["question_id"] == 93:
-                p = p.to_frame().T
-                p = p.rename(columns={"0": "count(T1.client_id)"})
-            if row["question_id"] == 137:
-                p = p.to_frame().T
-                p = p.rename(columns={"0": "count(T1.account_id)"})
-            if row["question_id"] == 1509:
-                p = p.to_frame().T
-                p = p.rename(columns={"0": "count(T1.TransactionID)"})
-            if row["question_id"] == 17:
-                # the results are ranked/ sorted but no explicit ranking column exists
-                p["WritingScoreRank"] = np.arange(1,len(p)+1)
-            if row["question_id"] == 634:
-                p = p.to_frame().T
-                p = p.rename(columns={"ViewCount": "DisplayName"})
-            if row["question_id"] == 1505:
-                p = p.to_frame().T
-                p = p.rename(columns={"CustomerID": "count"})
-            if row["question_id"] == 1473:
-                p = p.to_frame().T
-                p = p.rename(columns={"Consumption": """(avg(T2.Consumption) / "nullif"(12, 0))"""})
-            if row["question_id"] == 537:
-                p = p.to_frame().T
-                p = p.rename(columns={"Id_users": "count(T1.id)"})
-
-
-
-            try:
-                p = p[df2.columns.tolist()]
-            except:
-                pass
-
-            # to minimise result mismatches due to diffrent rounding strategies
-            df2 = df2.round(4)
-            p = p.round(4)
-
-            if row['type'] == "index" and row["question_id"] not in  [1381,773,1334,149,17]:
-                pre, re = _eval_by_index(df2, p, row['columns'])
-            else:
-                try:
-                    if (p==df2).all().iloc[0]:
-
-                        pre = 1
-                        re = 1
-                    else:
-                        pre, re = _eval_rows(df2, p)
-                except:
-                    pre, re = _eval_rows(df2, p)
-            ex_error = 0
-
-
-        except:
-            ex_error = 1
-            pre = 0
-            re = 0
-
-        precision.append(pre)
-        recall.append(re)
-        execution_error.append(ex_error)
-
-
-    df["precision_sql"] = precision
-    df["recall_sql"] = recall
-    df["execution_error_sql"] = execution_error
-    df.to_csv(file, index=False)
-
+# --------------------------------------------------------------------------
 if __name__ == "__main__":
-    file = "evidence_baseline.csv"
-    df = pd.read_csv(file)
-    #eval_plan(file)
-    eval_sql(file)
+    ap = argparse.ArgumentParser(description=__doc__)
+    sub = ap.add_subparsers(dest="cmd", required=True)
 
-    df = pd.read_csv(file)
-    print(df[["planRecall","jaccard","planPrecision"]].describe())
-    print(df[[ "recall_sql","precision_sql",  "execution_error_sql"]].describe())
-    #print(df[["precision", "recall", "execution_error"]].describe())
-    #tmp = df[(df["precision_sql"] != 1) | (df["recall_sql"] != 1)]
-    #print(tmp[[ "question_id", "precision_sql","recall_sql" , "execution_error_sql"]])
-    #print(len(tmp))
+    g = sub.add_parser("generate", help="run the agent over an index CSV")
+    g.add_argument("--testfile", default=os.path.join("Test Files",
+                                                      "prototype_eval.csv"))
+    g.add_argument("--tag", default="run")
+    g.add_argument("--single-prompt", action="store_true",
+                   help="do not pass evidence to the agent")
 
+    p = sub.add_parser("plans", help="structural comparison vs expert plans")
+    p.add_argument("--runfile", required=True)
+    p.add_argument("--truthfile", default="plans_ground_truth.csv")
 
-#1405, 1114,1334
+    s = sub.add_parser("score", help="execute plans + score vs gold SQL")
+    s.add_argument("--runfile", required=True)
+    s.add_argument("--refs", default=os.path.join("Ground Truth", "references"))
+    s.add_argument("--strict-columns", action="store_true")
+
+    args = ap.parse_args()
+    if args.cmd == "generate":
+        generate_plan(args.testfile, tag=args.tag,
+                      dual_prompt=not args.single_prompt)
+    elif args.cmd == "plans":
+        evaluate_plans(args.runfile, truthfile=args.truthfile)
+    elif args.cmd == "score":
+        evaluate_results(args.runfile, refs_dir=args.refs,
+                         allow_extra_columns=not args.strict_columns)

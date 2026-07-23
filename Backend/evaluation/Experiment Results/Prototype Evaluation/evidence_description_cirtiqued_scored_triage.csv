@@ -1,0 +1,88 @@
+question_id,difficulty,label,category,evidence
+468,moderate,FINDING,empty_result,plan executed but returned no rows
+344,moderate,NOT_ERROR,ok_extra_columns_ignored,
+340,simple,NOT_ERROR,row_mismatch,
+341,simple,BUG,step_order,combine step placed before its second product was retrieved
+477,challenging,BUG,step_order,combine step placed before its second product was retrieved
+806,simple,NOT_ERROR,ok_extra_columns_ignored,
+737,simple,NOT_ERROR,ok_extra_columns_ignored,
+773,challenging,FINDING,empty_result,plan executed but returned no rows
+751,moderate,NEEDS_REVIEW,other,"RuntimeError: combine: service returned HTTP 500: 
+
+  
+    KeyError: &#34;columns_right &#39;id&#39; in neither product&"
+786,moderate,NEEDS_REVIEW,other,"RuntimeError: combine: service returned HTTP 500: 
+
+  
+    KeyError: &#34;columns_left &#39;hero_id&#39; in neither prod"
+872,simple,FINDING,empty_result,plan executed but returned no rows
+875,simple,NOT_ERROR,ok_extra_columns_ignored,
+933,moderate,BUG,upstream_dropped_key,join key 'raceId' exists in a product schema but was gone at combine time (dropped upstream)
+892,moderate,NOT_ERROR,ok_extra_columns_ignored,
+988,challenging,FINDING,filter_type_mismatch,numeric range filter on non-numeric column 'dob'
+1096,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/mean: service returned HTTP 500: 
+
+  
+    TypeError: You have to supply on"
+1145,simple,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/count: service returned HTTP 500: 
+
+  
+    KeyError: &#39;Column not found"
+1147,simple,BUG,upstream_dropped_key,join key 'player_api_id' exists in a product schema but was gone at combine time (dropped upstream)
+1032,moderate,NOT_ERROR,row_mismatch,
+1114,challenging,NOT_ERROR,row_mismatch,
+1381,moderate,NOT_ERROR,row_mismatch,
+1344,simple,NOT_ERROR,ok_extra_columns_ignored,
+1405,moderate,NOT_ERROR,ok_extra_columns_ignored,
+1464,challenging,NOT_ERROR,ok_extra_columns_ignored,
+1334,simple,NEEDS_REVIEW,other,"RuntimeError: combine: service returned HTTP 500: 
+
+  
+    KeyError: &#34;columns_right &#39;None&#39; in neither produc"
+17,simple,NOT_ERROR,row_mismatch,
+39,simple,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/mean: service returned HTTP 500: 
+
+  
+    TypeError: You have to supply on"
+40,moderate,FINDING,empty_result,plan executed but returned no rows
+26,moderate,NOT_ERROR,row_mismatch,
+36,challenging,NOT_ERROR,ok_extra_columns_ignored,
+634,challenging,FINDING,empty_result,plan executed but returned no rows
+578,moderate,NOT_ERROR,ok_extra_columns_ignored,
+537,simple,NOT_ERROR,row_mismatch,
+671,simple,NOT_ERROR,row_mismatch,
+682,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    KeyError: &#39;CreationDate&#3"
+1472,moderate,BUG,upstream_dropped_key,join key 'GasStationID' exists in a product schema but was gone at combine time (dropped upstream)
+1514,simple,NOT_ERROR,row_mismatch,
+1505,simple,NOT_ERROR,row_mismatch,
+1473,moderate,NOT_ERROR,row_mismatch,
+1509,challenging,NOT_ERROR,row_mismatch,
+137,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    KeyError: &#39;status&#39;
+ //"
+93,moderate,BUG,upstream_dropped_key,join key 'client_id' exists in a product schema but was gone at combine time (dropped upstream)
+112,simple,NEEDS_REVIEW,other,"RuntimeError: combine: service returned HTTP 500: 
+
+  
+    KeyError: &#34;columns_left &#39;Id&#39; in neither product&#"
+92,simple,NOT_ERROR,ok_extra_columns_ignored,
+149,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    KeyError: &#39;A11&#39;
+ // We"
+1225,moderate,BUG,hallucinated_endpoint,plan calls non-existent endpoint(s): ['group']
+1179,moderate,BUG,combine_keyword,'combination' was rewritten to /combination URL (route is /combine)
+1155,simple,NOT_ERROR,row_mismatch,
+1251,simple,NOT_ERROR,row_mismatch,
+1247,challenging,FINDING,empty_result,plan executed but returned no rows
+327,moderate,NOT_ERROR,row_mismatch,
+248,simple,NOT_ERROR,row_mismatch,
+243,moderate,BUG,upstream_dropped_key,join key 'bond_id' exists in a product schema but was gone at combine time (dropped upstream)
+249,challenging,BUG,upstream_dropped_key,join key 'bond_id' exists in a product schema but was gone at combine time (dropped upstream)
+195,simple,BUG,hallucinated_endpoint,plan calls non-existent endpoint(s): ['select']

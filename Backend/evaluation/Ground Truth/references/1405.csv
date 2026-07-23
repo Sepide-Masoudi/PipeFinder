@@ -1,0 +1,5 @@
+category,sum(T2.amount)
+Parking,10.0
+Speaker Gifts,25.0
+Advertisement,75.0
+Food,150.0

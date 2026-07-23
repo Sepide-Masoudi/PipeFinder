@@ -3,8 +3,11 @@ import ast
 import numpy as np
 import pandas as pd
 
+from Backend.services.transformations.aggregation import safe_parse
+
 
 def _rangeFilter(df, column, range_dict):
+    mask = pd.Series([True] * len(df), index=df.index)
     if ('min' in range_dict) & ('max' in range_dict):
         try:
             mask = df[column].ge(range_dict['min']) & df[column].le(range_dict['max'])
@@ -36,7 +39,7 @@ def _range_or(df, column, or_list):
     return df.iloc[idx]
 
 def applyFilter(df, filter_dict):
-    filter_dict = ast.literal_eval(filter_dict)
+    filter_dict = safe_parse(filter_dict)
     if 'conditions' in filter_dict:
         filter_dict = filter_dict['conditions']
     elif 'condition' in filter_dict:
@@ -100,7 +103,7 @@ def _matchValues(df, column, values):
     return df.iloc[idx]
 
 def getMax(df, filter_dict):
-    filter_dict = ast.literal_eval(filter_dict)
+    filter_dict = safe_parse(filter_dict)
 
     if 'column' in filter_dict:
         key = 'column'
@@ -124,7 +127,7 @@ def getMax(df, filter_dict):
             return df
 
 def getMin(df, filter_dict):
-    filter_dict = ast.literal_eval(filter_dict)
+    filter_dict = safe_parse(filter_dict)
 
     if 'column' in filter_dict:
         key = 'column'
@@ -146,7 +149,7 @@ def getMin(df, filter_dict):
 
 
 def getRows(df, filter_dict):
-    filter_dict = ast.literal_eval(filter_dict)
+    filter_dict = safe_parse(filter_dict)
     if filter_dict['columns'] in df:
         if (filter_dict['values'] is not None) and (filter_dict['values'] != "None"):
 
@@ -162,7 +165,7 @@ def getRows(df, filter_dict):
 
 
 def combineProducts(df, filter_dict):
-    filter_dict = ast.literal_eval(filter_dict)
+    filter_dict = safe_parse(filter_dict)
     for column, values in filter_dict.items():
         if not isinstance(values):
             values = [values]

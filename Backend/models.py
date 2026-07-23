@@ -1,35 +1,43 @@
 import os
 
-from langchain_openai import AzureOpenAIEmbeddings, AzureChatOpenAI
+from langchain_google_vertexai import ChatVertexAI, VertexAIEmbeddings
 from langchain_postgres.vectorstores import PGVector
+
+_PROJECT = os.getenv("GOOGLE_CLOUD_PROJECT", "pipefinder")
+_LOCATION = os.getenv("GOOGLE_CLOUD_LOCATION", "global")
+_API_ENDPOINT = os.getenv("VERTEX_API_ENDPOINT", "aiplatform.googleapis.com")
+
+_CHAT_MODEL = os.getenv("VERTEX_CHAT_MODEL", "gemini-3.6-flash")
+
+_EMBED_MODEL = os.getenv("VERTEX_EMBED_MODEL", "text-embedding-004")
+_EMBED_LOCATION = os.getenv("VERTEX_EMBED_LOCATION", "us-central1")
 
 
 def get_LLM():
-    llm = AzureChatOpenAI(
-        azure_endpoint=os.environ["GPT_EndPoint"],
-        openai_api_version=os.environ["GPT_APIversion"],
-        model=os.environ["GPT-4o_model_name"],
-        deployment_name=os.environ["GPT-4o_deployment"],
+    return ChatVertexAI(
+        model_name=_CHAT_MODEL,
+        project=_PROJECT,
+        location=_LOCATION,
+        api_endpoint=_API_ENDPOINT,
         temperature=0,
     )
-    return llm
+
 
 def get_structured_LLM():
-    llm = AzureChatOpenAI(
-        azure_endpoint=os.environ["GPT_EndPoint"],
-        openai_api_version=os.environ["GPT_APIversion"],
-        model=os.environ["GPT-4o_model_name"],
-        deployment_name=os.environ["GPT-4o_deployment"],
+    return ChatVertexAI(
+        model_name=_CHAT_MODEL,
+        project=_PROJECT,
+        location=_LOCATION,
+        api_endpoint=_API_ENDPOINT,
         temperature=0,
-
-    ).with_structured_output(method="json_mode")
-    return llm
+    ).with_structured_output(schema=None, method="json_mode")
 
 
 def get_embeddings():
-    return AzureOpenAIEmbeddings(
-        model="text-embedding-ada-002",
-        azure_endpoint=os.getenv("TextEmb_EndPoint")
+    return VertexAIEmbeddings(
+        model_name=_EMBED_MODEL,
+        project=_PROJECT,
+        location=_EMBED_LOCATION,
     )
 
 

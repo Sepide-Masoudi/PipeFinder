@@ -146,7 +146,7 @@ def generate_retrieve(step, product_name):
 
     # Retrieve corresponding data catalog
     if 'http' in product_name:
-        product_name = file.split("/")[-1]
+        product_name = product_name.split("/")[-1]
 
     response = requests.get("http://127.0.0.1:5000/catalog", json={"file": product_name})
     catalog = json.loads(response.text)
