@@ -1,2 +1,2 @@
-"(CAST(sum(t2.overall_rating) AS FLOAT) / ""nullif""(count(t2.id), 0))"
-75.393936
+CAST(SUM(t2.overall_rating) AS REAL) / COUNT(t2.id)
+75.39393939393939

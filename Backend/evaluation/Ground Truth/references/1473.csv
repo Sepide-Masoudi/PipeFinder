@@ -1,2 +1,2 @@
-"(avg(T2.Consumption) / ""nullif""(12, 0))"
-459.9562642870895
+AVG(T2.Consumption) / 12
+459.9562642870894

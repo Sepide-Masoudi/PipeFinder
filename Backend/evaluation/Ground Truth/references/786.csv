@@ -1,2 +1,2 @@
-count(T1.hero_id)
+COUNT(T1.hero_id)
 63

@@ -20,7 +20,7 @@ def getCatalog():
     content = json.loads(request.data)
 
     try:
-        with open("../data/Catalogs/function_catalog.yml") as stream:
+        with open("../data/Catalogs/transformation_catalog.yml") as stream:
             catalog = yaml.safe_load(stream)
     except FileNotFoundError:
         return {"text":"could not find the main catalog"}

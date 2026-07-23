@@ -1,2 +1,2 @@
-count(T1.id)
+COUNT(T1.id)
 121

@@ -1,2 +1,2 @@
-count(DISTINCT T2.district_id)
+COUNT(DISTINCT T2.district_id)
 69

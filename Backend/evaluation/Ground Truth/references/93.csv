@@ -1,2 +1,2 @@
-count(T1.client_id)
+COUNT(T1.client_id)
 280

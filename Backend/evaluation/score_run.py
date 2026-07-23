@@ -58,6 +58,9 @@ def parse_plan(raw):
                 plan = json.loads(s)
             except json.JSONDecodeError as e:
                 raise ValueError(f"unparseable plan: {e}") from e
+    # the agent occasionally emits [{"plans": [...]}] instead of {"plans": [...]}
+    if isinstance(plan, list) and len(plan) == 1 and isinstance(plan[0], dict):
+        plan = plan[0]
     if not isinstance(plan, dict) or "plans" not in plan:
         raise ValueError(f"plan has no 'plans' key (type={type(plan).__name__})")
     return plan

@@ -1,2 +1,2 @@
-count(T1.TransactionID)
+COUNT(T1.TransactionID)
 933
