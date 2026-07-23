@@ -14,3 +14,7 @@ __pycache__
 *.pyc
 Backend/__pycache__/models.cpython-311.pyc
 Backend/__pycache__/models.cpython-311.pyc
+.venv/
+__pycache__/
+*.pyc
+.env
