@@ -1,7 +1,8 @@
 import json
 
 import requests
-from langchain.agents import AgentExecutor, create_tool_calling_agent, tool
+from langchain_classic.agents import AgentExecutor, create_tool_calling_agent
+from langchain_core.tools import tool
 from langchain_core.prompts import PromptTemplate, ChatPromptTemplate
 
 from Backend import models

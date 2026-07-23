@@ -3,7 +3,7 @@ import re
 
 import requests
 from dotenv import load_dotenv
-from langchain.retrievers import EnsembleRetriever
+from langchain_classic.retrievers import EnsembleRetriever
 from langchain_community.retrievers import BM25Retriever
 from langchain_core.prompts import PromptTemplate
 
@@ -18,9 +18,9 @@ def get_docs(query, max: int, filter=None, collection=None):
 
 def _init_bm25(config, collection):
     if config is not None:
-        docs = get_docs("", 10000, config['filter'], collection)
+        docs = get_docs(" ", 10000, config['filter'], collection)
     else:
-        docs = get_docs("", 10000, collection=collection)
+        docs = get_docs(" ", 10000, collection=collection)
 
     return BM25Retriever.from_documents(docs)
 
@@ -34,7 +34,7 @@ def product_rag(step):
     vector_store = models.getVectorStore()
     llm = models.get_structured_LLM()
 
-    config = {"filter": {"type": {"$eq": "product"}}}
+    config = {"filter": {"type": {"$eq": "products"}}}
     retriever = vector_store.as_retriever(search_kwargs=config,k=5)
 
     docs = retriever.invoke(step)
@@ -93,9 +93,9 @@ def function_rag(step):
     pattern = r"function name: *([a-z,A-Z]*):(?:\\n [a-z,A-Z]*\\n|\n [a-z,A-Z]*\n)"
     vector_store = models.getVectorStore()
 
-    retriever = vector_store.as_retriever(search_kwargs={"filter": {"type": {"$eq": "function_NoManual2"}}},k=5)
+    retriever = vector_store.as_retriever(search_kwargs={"filter": {"type": {"$eq": "function"}}},k=5)
 
-    bm25_retriever = _init_bm25({"filter": {"type": {"$eq": "function_name"}}},None)
+    bm25_retriever = _init_bm25({"filter": {"type": {"$eq": "function"}}},None)
 
     ensemble_retriever = EnsembleRetriever(k=5,retrievers=[bm25_retriever, retriever], weights=[0.5, 0.5]
                                            )

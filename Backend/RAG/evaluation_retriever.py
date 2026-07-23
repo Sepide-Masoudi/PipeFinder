@@ -3,7 +3,7 @@ import requests
 import json
 from dotenv import load_dotenv
 from langchain_core.prompts import PromptTemplate
-from langchain.retrievers import EnsembleRetriever
+from langchain_classic.retrievers import EnsembleRetriever
 from langchain_community.document_transformers import LongContextReorder
 
 from Backend import models

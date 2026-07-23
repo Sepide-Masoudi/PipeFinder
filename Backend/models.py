@@ -24,13 +24,24 @@ def get_LLM():
 
 
 def get_structured_LLM():
-    return ChatVertexAI(
+    """Return an LLM whose .invoke() yields a parsed dict.
+
+    Vertex 3.x's with_structured_output requires a concrete schema, which does
+    not fit this codebase (call sites index arbitrary keys such as ["plan"],
+    ["products"], ["function_name"]). Instead we request raw JSON output and
+    parse it, preserving the previous contract exactly.
+    """
+    from langchain_core.output_parsers import JsonOutputParser
+
+    llm = ChatVertexAI(
         model_name=_CHAT_MODEL,
         project=_PROJECT,
         location=_LOCATION,
         api_endpoint=_API_ENDPOINT,
         temperature=0,
-    ).with_structured_output(schema=None, method="json_mode")
+        response_mime_type="application/json",
+    )
+    return llm | JsonOutputParser()
 
 
 def get_embeddings():
