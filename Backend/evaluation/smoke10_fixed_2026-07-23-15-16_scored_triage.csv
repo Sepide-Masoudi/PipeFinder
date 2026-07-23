@@ -1,0 +1,17 @@
+question_id,difficulty,label,category,evidence
+1471,simple,BUG,hallucinated_endpoint,plan calls non-existent endpoint(s): ['division']
+1472,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/min: service returned HTTP 500: 
+
+  
+    TypeError: &#39;float&#39; object"
+1473,moderate,NOT_ERROR,row_mismatch,
+1476,challenging,BUG,hallucinated_endpoint,plan calls non-existent endpoint(s): ['diffrence']
+1479,moderate,NOT_ERROR,row_mismatch,
+1480,moderate,NOT_ERROR,row_mismatch,
+1481,challenging,BUG,hallucinated_endpoint,plan calls non-existent endpoint(s): ['diffrence']
+1482,challenging,BUG,unparseable_plan,response could not be parsed into a plan
+1483,simple,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/sum: service returned HTTP 500: 
+
+  
+    TypeError: You have to supply one"
+1484,simple,NOT_ERROR,row_mismatch,
