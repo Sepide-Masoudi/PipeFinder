@@ -30,59 +30,105 @@ def safe_parse(s):
             pass
     raise ValueError(f"could not parse transformation args: {s[:200]}")
 
-def divide(df,filter_dict):
+
+def _norm_group_by(filter_dict):
+    """Return a usable group_by value or None.
+
+    The LLM emits group_by as None, the string "None", "", or a real column
+    name. Previously only the string "None" was filtered out, so a literal
+    None reached df.groupby(by=None) -> "You have to supply one of 'by' and
+    'level'".
+    """
+    gb = filter_dict.get("group_by")
+    if gb is None:
+        return None
+    if isinstance(gb, str) and gb.strip().lower() in ("", "none", "null"):
+        return None
+    if isinstance(gb, (list, tuple)) and len(gb) == 0:
+        return None
+    return gb
+
+
+def _col_key(filter_dict, df=None):
+    """Return the column(s) the operation targets.
+
+    Accepts 'columns' or 'column' (LLM uses both), a list or a scalar. Raises
+    a clear error instead of UnboundLocalError when neither key is present.
+    """
+    for k in ("columns", "column"):
+        if k in filter_dict and filter_dict[k] is not None:
+            return filter_dict[k]
+    raise ValueError(
+        f"no target column given (expected 'columns' or 'column'), "
+        f"got keys {sorted(filter_dict.keys())}")
+
+
+def _as_int(value, default=1):
+    """Coerce a row count to int (the LLM emits 1.0 rather than 1)."""
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return default
+
+
+def divide(df, filter_dict):
     filter_dict = safe_parse(filter_dict)
-    if 'columns' in filter_dict:
-        key = 'columns'
-    elif 'column' in filter_dict:
-        key = 'column'
-
-    df[filter_dict[key]] = df[filter_dict[key]] /filter_dict['number']
-
+    col = _col_key(filter_dict, df)
+    if "number" not in filter_dict:
+        raise ValueError(
+            f"divide requires a 'number' parameter; got keys "
+            f"{sorted(filter_dict.keys())}")
+    divisor = float(filter_dict["number"])
+    if divisor == 0:
+        raise ValueError("divide by zero")
+    df = df.copy()
+    df[col] = pd.to_numeric(df[col], errors="coerce") / divisor
     return df
 
 
 def getSum(df, filter_dict):
     filter_dict = safe_parse(filter_dict)
-    if "group_by" in filter_dict:
-        df = df.groupby(by=filter_dict['group_by'])
-
-    if 'columns' in filter_dict:
-        key = 'columns'
-    elif 'column' in filter_dict:
-        key = 'column'
-    return df[filter_dict[key]].sum()
+    col = _col_key(filter_dict, df)
+    gb = _norm_group_by(filter_dict)
+    if gb is not None:
+        return df.groupby(by=gb)[col].sum().reset_index()
+    return df[col].sum()
 
 
 def mean(df, filter_dict):
     filter_dict = safe_parse(filter_dict)
-    if "group_by" in filter_dict and filter_dict['group_by'] != "None":
-        df = df.groupby(by=filter_dict['group_by'])
-        return df[filter_dict['columns']].mean().reset_index()
-    else:
-        return df[filter_dict['columns']].mean()
+    col = _col_key(filter_dict, df)
+    gb = _norm_group_by(filter_dict)
+    if gb is not None:
+        return df.groupby(by=gb)[col].mean().reset_index()
+    return pd.to_numeric(df[col], errors="coerce").mean()
 
 
 def count(df, filter_dict):
     filter_dict = safe_parse(filter_dict)
-    if 'columns' in filter_dict:
-        key = 'columns'
-    elif 'column' in filter_dict:
-        key = 'column'
+    col = _col_key(filter_dict, df)
+    # the LLM sometimes names a synthetic column such as "count"; fall back to
+    # counting rows rather than raising a KeyError on a nonexistent column
+    cols_present = [c for c in (col if isinstance(col, list) else [col])
+                    if c in df.columns]
+    if not cols_present:
+        gb0 = _norm_group_by(filter_dict)
+        if gb0 is not None and gb0 in df.columns:
+            return df.groupby(by=gb0).size().reset_index(name="count")
+        return len(df)
+    col = cols_present if isinstance(col, list) else cols_present[0]
 
-    if "unique" in filter_dict :
-        if (filter_dict["unique"] ==  "True") or filter_dict["unique"]:
-            df = df.drop_duplicates(subset=filter_dict[key])
+    if "unique" in filter_dict:
+        if (filter_dict["unique"] == "True") or filter_dict["unique"] is True:
+            df = df.drop_duplicates(subset=col)
 
-    if "group_by" in filter_dict:
-        df_group = df.groupby(by=filter_dict['group_by'])
-        try:
-            df_group = df_group[filter_dict[key]].agg('count').rename(columns={filter_dict[key][0]: 'count'}).reset_index()
-        except TypeError:
-            df_group = df_group[filter_dict[key]].agg('count').rename("count").to_frame().reset_index()
-        return df_group
-    else:
-        return df[filter_dict[key]].count()
+    gb = _norm_group_by(filter_dict)
+    if gb is not None:
+        grouped = df.groupby(by=gb)[col].agg("count")
+        if isinstance(grouped, pd.DataFrame):
+            return grouped.reset_index()
+        return grouped.rename("count").to_frame().reset_index()
+    return df[col].count()
 
 
 def combineProducts(first, second, first_name, second_name, filter_dict):

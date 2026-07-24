@@ -388,7 +388,9 @@ def init_agent(dual_prompt=True):
              format_output, generate_retrieve]
 
     agent = create_tool_calling_agent(models.get_LLM(), tools, prompt)
-    return AgentExecutor(agent=agent, tools=tools, verbose=True, return_intermediate_steps=True)
+    return AgentExecutor(agent=agent, tools=tools, verbose=True,
+                         return_intermediate_steps=True,
+                         max_iterations=25, max_execution_time=300)
 
 def invoke_agent(agent_instance,query,evidence):
     ciritique = True

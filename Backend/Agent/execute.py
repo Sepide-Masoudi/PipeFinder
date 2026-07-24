@@ -112,8 +112,7 @@ def execute(agent_result, warnings=None):
             name = elem["filter_dict"]["product"].split("/")[-1]
             frames["df_" + str(i)] = {"df": df, "name": name}
 
-        elif elem["function"] in ("http://127.0.0.1:5200/returnResult",
-                                  "returnResult"):
+        elif str(elem["function"]).rstrip("/").split("/")[-1] == "returnResult":
             pass
 
         elif elem["function"] == "combination":
