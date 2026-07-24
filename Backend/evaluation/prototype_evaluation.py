@@ -49,12 +49,24 @@ pd.set_option("display.max_columns", None)
 # --------------------------------------------------------------------------
 def generate_plan(testfile: str = os.path.join("Test Files", "prototype_eval.csv"),
                   tag: str = "run",
-                  dual_prompt: bool = True) -> str:
+                  dual_prompt: bool = True,
+                  resume: bool = True,
+                  outfile: str | None = None) -> str:
     """Run the agent over every query in the experiment index CSV.
 
-    Writes <tag>_<timestamp>.csv containing the original columns plus
-    response / agent_error / agent_error_msg / agent_time.
-    Returns the output path.
+    RESUMABLE: results are appended to the output CSV after EVERY query, and
+    on startup any question_id already present in that file is skipped. This
+    means the run can be interrupted (Ctrl-C, crash, laptop moved) and
+    restarted with the same command; it will continue where it stopped.
+
+    Resuming does not affect results: each query is an independent
+    agent.invoke() with no state carried between queries. Keep the code,
+    prompts, model and vector store unchanged between sessions.
+
+    Args:
+        outfile: explicit output path. If None, a stable name <tag>_run.csv is
+                 used so that re-running the same tag resumes the same file.
+        resume:  set False to force a fresh run (existing file is overwritten).
     """
     from Backend.Agent.Agent import init_agent  # imported here: needs LLM env
 
@@ -66,33 +78,60 @@ def generate_plan(testfile: str = os.path.join("Test Files", "prototype_eval.csv
         df["evidence"] = ""
     df["evidence"] = df["evidence"].fillna("")
 
-    agent = init_agent(dual_prompt=dual_prompt)
+    out_path = outfile or f"{tag}_run.csv"
 
-    responses, errors, error_msgs, times = [], [], [], []
-    for _, row in tqdm(df.iterrows(), total=len(df)):
-        start = time.time()
+    # ---- figure out what is already done ----
+    done_ids: set = set()
+    if resume and os.path.exists(out_path):
         try:
-            out = agent.invoke({"query": row["query"],
-                                "evidence": row["evidence"]})["output"]
-            responses.append(out)
-            errors.append(0)
-            error_msgs.append("")
+            prev = pd.read_csv(out_path)
+            if "question_id" in prev.columns:
+                done_ids = set(prev["question_id"].astype(int).tolist())
+        except Exception as e:  # noqa: BLE001
+            print(f"[resume] could not read {out_path} ({e}); starting fresh")
+    elif not resume and os.path.exists(out_path):
+        os.remove(out_path)
+
+    todo = df[~df["question_id"].astype(int).isin(done_ids)] \
+        if "question_id" in df.columns else df
+    print(f"{len(df)} queries in {testfile}; "
+          f"{len(done_ids)} already done; {len(todo)} to generate -> {out_path}")
+    if len(todo) == 0:
+        print("nothing to do - run already complete")
+        return out_path
+
+    agent = init_agent(dual_prompt=dual_prompt)
+    write_header = not os.path.exists(out_path) or len(done_ids) == 0
+
+    n_err = 0
+    for _, row in tqdm(todo.iterrows(), total=len(todo)):
+        start = time.time()
+        response, err, err_msg = "", 0, ""
+        try:
+            response = agent.invoke({"query": row["query"],
+                                     "evidence": row["evidence"]})["output"]
+        except KeyboardInterrupt:
+            print("\n[interrupted] progress saved; rerun the same command to resume")
+            raise
         except Exception as e:  # noqa: BLE001 - recorded per query
-            responses.append("")
-            errors.append(1)
-            error_msgs.append(f"{type(e).__name__}: {e}"[:400])
-        times.append(time.time() - start)
+            err, err_msg = 1, f"{type(e).__name__}: {e}"[:400]
+            n_err += 1
 
-    df["response"] = responses
-    df["agent_error"] = errors
-    df["agent_error_msg"] = error_msgs
-    df["agent_time"] = times
+        rec = row.to_dict()
+        rec.update({
+            "response": response,
+            "agent_error": err,
+            "agent_error_msg": err_msg,
+            "agent_time": time.time() - start,
+            "generated_at": datetime.now().isoformat(timespec="seconds"),
+        })
+        # append immediately so an interruption never loses completed work
+        pd.DataFrame([rec]).to_csv(out_path, mode="a", index=False,
+                                   header=write_header)
+        write_header = False
 
-    timestamp = datetime.now().strftime("%Y-%m-%d-%H-%M")
-    out_path = f"{tag}_{timestamp}.csv"
-    df.to_csv(out_path, index=False)
-    n_err = int(df["agent_error"].sum())
-    print(f"wrote {out_path}  ({len(df)} queries, {n_err} agent errors)")
+    print(f"\nwrote {out_path}  ({len(todo)} generated this session, "
+          f"{n_err} agent errors)")
     return out_path
 
 
@@ -158,6 +197,10 @@ if __name__ == "__main__":
     g.add_argument("--tag", default="run")
     g.add_argument("--single-prompt", action="store_true",
                    help="do not pass evidence to the agent")
+    g.add_argument("--outfile", default=None,
+                   help="explicit output CSV (default: <tag>_run.csv)")
+    g.add_argument("--no-resume", action="store_true",
+                   help="ignore existing output and start fresh")
 
     p = sub.add_parser("plans", help="structural comparison vs expert plans")
     p.add_argument("--runfile", required=True)
@@ -171,7 +214,9 @@ if __name__ == "__main__":
     args = ap.parse_args()
     if args.cmd == "generate":
         generate_plan(args.testfile, tag=args.tag,
-                      dual_prompt=not args.single_prompt)
+                      dual_prompt=not args.single_prompt,
+                      resume=not args.no_resume,
+                      outfile=args.outfile)
     elif args.cmd == "plans":
         evaluate_plans(args.runfile, truthfile=args.truthfile)
     elif args.cmd == "score":
