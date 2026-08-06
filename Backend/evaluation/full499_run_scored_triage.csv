@@ -1,0 +1,239 @@
+question_id,difficulty,label,category,evidence
+1471,simple,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/divide: service returned HTTP 500: 
+
+  
+    ValueError: no target column g"
+1472,moderate,NOT_ERROR,row_mismatch,
+1473,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/mean: service returned HTTP 500: 
+
+  
+    KeyError: &#39;mean&#39;
+ // Wer"
+1476,challenging,NOT_ERROR,row_mismatch,
+1479,moderate,FINDING,empty_result,plan executed but returned no rows
+1480,moderate,NOT_ERROR,row_mismatch,
+1481,challenging,NOT_ERROR,row_mismatch,
+1482,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/sum: service returned HTTP 500: 
+
+  
+    KeyError: &#34;Columns not found:"
+1483,simple,NOT_ERROR,row_mismatch,
+1484,simple,NOT_ERROR,row_mismatch,
+1486,simple,NOT_ERROR,row_mismatch,
+1490,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/divide: service returned HTTP 500: 
+
+  
+    ValueError: no target column g"
+1493,simple,NOT_ERROR,row_mismatch,
+1498,simple,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    KeyError: &#34;filter column &"
+1500,simple,FINDING,empty_result,plan executed but returned no rows
+1501,moderate,FINDING,empty_result,plan executed but returned no rows
+1505,simple,NOT_ERROR,row_mismatch,
+1506,moderate,NOT_ERROR,row_mismatch,
+1507,simple,NOT_ERROR,row_mismatch,
+1509,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/count: service returned HTTP 500: 
+
+  
+    ValueError: no target column gi"
+1514,simple,NOT_ERROR,row_mismatch,
+1515,simple,NEEDS_REVIEW,other,ValueError: malformed plan step: {'content': 'skip'}
+1521,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/count: service returned HTTP 500: 
+
+  
+    ValueError: no target column gi"
+1524,simple,NOT_ERROR,ok_extra_columns_ignored,
+1525,simple,BUG,unparseable_plan,response could not be parsed into a plan
+1526,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/sum: service returned HTTP 500: 
+
+  
+    KeyError: &#39;Date&#39;
+ // Werk"
+1528,simple,NOT_ERROR,row_mismatch,
+1529,moderate,NOT_ERROR,row_mismatch,
+1531,moderate,BUG,unparseable_plan,response could not be parsed into a plan
+1533,moderate,NOT_ERROR,row_mismatch,
+1312,simple,NOT_ERROR,ok_extra_columns_ignored,
+1317,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/count: service returned HTTP 500: 
+
+  
+    ValueError: no target column gi"
+1322,moderate,NOT_ERROR,row_mismatch,
+1323,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    ValueError: unsupported filter"
+1331,simple,NOT_ERROR,ok_extra_columns_ignored,
+1334,simple,NOT_ERROR,ok_extra_columns_ignored,
+1338,moderate,FINDING,empty_result,plan executed but returned no rows
+1339,challenging,NEEDS_REVIEW,other,ValueError: malformed node or string on line 1: 
+1340,moderate,NOT_ERROR,row_mismatch,
+1344,simple,NOT_ERROR,ok_extra_columns_ignored,
+1346,simple,FINDING,empty_result,plan executed but returned no rows
+1350,moderate,FINDING,empty_result,plan executed but returned no rows
+1351,simple,NOT_ERROR,ok_extra_columns_ignored,
+1352,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/count: service returned HTTP 500: 
+
+  
+    ValueError: no target column gi"
+1356,simple,NOT_ERROR,ok_extra_columns_ignored,
+1357,simple,NOT_ERROR,ok_extra_columns_ignored,
+1359,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/divide: service returned HTTP 500: 
+
+  
+    ValueError: no target column g"
+1361,simple,NOT_ERROR,row_mismatch,
+1362,simple,NOT_ERROR,row_mismatch,
+1368,simple,NOT_ERROR,ok_extra_columns_ignored,
+1371,simple,NOT_ERROR,ok_extra_columns_ignored,
+1375,moderate,NOT_ERROR,ok_extra_columns_ignored,
+1376,moderate,BUG,unparseable_plan,response could not be parsed into a plan
+1378,simple,NOT_ERROR,row_mismatch,
+1380,simple,NOT_ERROR,row_mismatch,
+1381,moderate,NEEDS_REVIEW,other,"RuntimeError: combine: service returned HTTP 500: 
+
+  
+    AttributeError: &#39;Series&#39; object has no attribute &#39"
+1387,moderate,BUG,unparseable_plan,response could not be parsed into a plan
+1389,simple,NOT_ERROR,row_mismatch,
+1390,moderate,BUG,unparseable_plan,response could not be parsed into a plan
+1392,simple,NOT_ERROR,row_mismatch,
+1394,simple,NOT_ERROR,ok_extra_columns_ignored,
+1398,moderate,NOT_ERROR,row_mismatch,
+1399,moderate,NOT_ERROR,row_mismatch,
+1401,moderate,NOT_ERROR,ok_extra_columns_ignored,
+1403,moderate,NOT_ERROR,row_mismatch,
+1404,moderate,NOT_ERROR,row_mismatch,
+1405,moderate,NOT_ERROR,ok_extra_columns_ignored,
+1409,simple,NOT_ERROR,row_mismatch,
+1410,simple,NOT_ERROR,row_mismatch,
+1411,simple,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5000/products/student_club/Expense: service returned HTTP 405: 
+
+405 Method Not"
+1422,simple,NOT_ERROR,row_mismatch,
+1426,moderate,NOT_ERROR,ok_extra_columns_ignored,
+1427,moderate,BUG,unparseable_plan,response could not be parsed into a plan
+1432,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/divide: service returned HTTP 500: 
+
+  
+    ValueError: no target column g"
+1435,moderate,NOT_ERROR,row_mismatch,
+1457,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    TypeError: Invalid comparison "
+1460,challenging,NOT_ERROR,ok_extra_columns_ignored,
+1464,challenging,NOT_ERROR,ok_extra_columns_ignored,
+1149,moderate,NOT_ERROR,row_mismatch,
+1150,moderate,NOT_ERROR,row_mismatch,
+1152,moderate,NOT_ERROR,row_mismatch,
+1153,simple,NOT_ERROR,row_mismatch,
+1155,simple,NEEDS_REVIEW,other,ValueError: malformed plan step: {'content': 'skip'}
+1156,moderate,BUG,unparseable_plan,response could not be parsed into a plan
+1157,simple,NOT_ERROR,row_mismatch,
+1162,moderate,NOT_ERROR,row_mismatch,
+1164,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/count: service returned HTTP 500: 
+
+  
+    ValueError: no target column gi"
+1166,simple,NOT_ERROR,row_mismatch,
+1168,challenging,NOT_ERROR,row_mismatch,
+1169,challenging,BUG,unparseable_plan,response could not be parsed into a plan
+1171,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    KeyError: &#34;filter column &"
+1175,moderate,BUG,unparseable_plan,response could not be parsed into a plan
+1179,moderate,FINDING,empty_result,plan executed but returned no rows
+1185,challenging,BUG,unparseable_plan,response could not be parsed into a plan
+1187,moderate,NOT_ERROR,row_mismatch,
+1189,challenging,NOT_ERROR,row_mismatch,
+1192,challenging,FINDING,empty_result,plan executed but returned no rows
+1195,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/mean: service returned HTTP 500: 
+
+  
+    TypeError: arg must be a list, t"
+1198,simple,NOT_ERROR,row_mismatch,
+1201,moderate,FINDING,empty_result,plan executed but returned no rows
+1205,moderate,FINDING,empty_result,plan executed but returned no rows
+1208,moderate,NOT_ERROR,row_mismatch,
+1209,moderate,NOT_ERROR,row_mismatch,
+1220,simple,NOT_ERROR,row_mismatch,
+1225,moderate,BUG,unparseable_plan,response could not be parsed into a plan
+1227,moderate,NEEDS_REVIEW,other,ValueError: malformed node or string on line 1: 
+1229,moderate,NOT_ERROR,row_mismatch,
+1231,challenging,NOT_ERROR,row_mismatch,
+1232,challenging,NOT_ERROR,row_mismatch,
+1235,moderate,NOT_ERROR,row_mismatch,
+1238,moderate,NOT_ERROR,row_mismatch,
+1239,challenging,BUG,unparseable_plan,response could not be parsed into a plan
+1241,challenging,FINDING,empty_result,plan executed but returned no rows
+1242,challenging,FINDING,empty_result,plan executed but returned no rows
+1243,challenging,BUG,unparseable_plan,response could not be parsed into a plan
+1247,challenging,NOT_ERROR,row_mismatch,
+1251,simple,NOT_ERROR,row_mismatch,
+1252,moderate,FINDING,empty_result,plan executed but returned no rows
+1254,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    KeyError: &#34;filter column &"
+1255,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    KeyError: &#34;filter column &"
+1256,moderate,NOT_ERROR,row_mismatch,
+1257,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/count: service returned HTTP 500: 
+
+  
+    ValueError: no target column gi"
+1265,moderate,NOT_ERROR,row_mismatch,
+1267,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/count: service returned HTTP 500: 
+
+  
+    ValueError: no target column gi"
+1270,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/count: service returned HTTP 500: 
+
+  
+    ValueError: no target column gi"
+1275,moderate,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    KeyError: &#39;SSB&#39;
+ // We"
+1281,moderate,NOT_ERROR,row_mismatch,
+1302,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/count: service returned HTTP 500: 
+
+  
+    ValueError: no target column gi"
+1025,moderate,FINDING,empty_result,plan executed but returned no rows
+1028,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    TypeError: Invalid comparison "
+1029,moderate,NEEDS_REVIEW,other,ValueError: malformed plan step: {'content': 'skip'}
+1030,moderate,NEEDS_REVIEW,other,"RuntimeError: combine: service returned HTTP 500: 
+
+  
+    AttributeError: &#39;Series&#39; object has no attribute &#39"
+1031,challenging,FINDING,empty_result,plan executed but returned no rows
+1032,moderate,BUG,upstream_dropped_key,join key 'league_id' exists in a product schema but was gone at combine time (dropped upstream)
+1035,simple,NOT_ERROR,row_mismatch,
+1036,challenging,NOT_ERROR,row_mismatch,
+1037,challenging,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/divide: service returned HTTP 500: 
+
+  
+    ValueError: no target column g"
+1039,simple,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/mean: service returned HTTP 500: 
+
+  
+    TypeError: arg must be a list, t"
+1040,moderate,NOT_ERROR,row_mismatch,
+1042,challenging,NOT_ERROR,row_mismatch,
+1044,simple,NEEDS_REVIEW,other,"RuntimeError: transform http://127.0.0.1:5200/filter: service returned HTTP 500: 
+
+  
+    ValueError: unsupported filter"
+1048,simple,NOT_ERROR,ok_extra_columns_ignored,
+1057,moderate,NOT_ERROR,ok_extra_columns_ignored,
