@@ -1,0 +1,2 @@
+question_id,query,difficulty,dataset,evidence,n_ref_rows,expressible,max_partial_reuse
+1339,Calculate the total average cost that Elijah Allen spent in the events on September and October.,challenging,student_club,"Elijah Allen is the full name; full name refers to first_name, last_name; The 5th and 6th string of the expense_date in the expense table can refer to month; events in September and October refers to month(expense_date) = 9 OR month(expense_date) = 10",1,True,1.0

@@ -51,7 +51,8 @@ def generate_plan(testfile: str = os.path.join("Test Files", "prototype_eval.csv
                   tag: str = "run",
                   dual_prompt: bool = True,
                   resume: bool = True,
-                  outfile: str | None = None) -> str:
+                  outfile: str | None = None,
+                  correction: bool = False) -> str:
     """Run the agent over every query in the experiment index CSV.
 
     RESUMABLE: results are appended to the output CSV after EVERY query, and
@@ -110,6 +111,11 @@ def generate_plan(testfile: str = os.path.join("Test Files", "prototype_eval.csv
         try:
             response = agent.invoke({"query": row["query"],
                                      "evidence": row["evidence"]})["output"]
+            if correction:
+                from Backend.Agent import critic
+                _q = (f"The query i want to solve: {row['query']}, "
+                      f"some additional information: {row['evidence']}")
+                response = critic.critique_plan(response, _q)
         except KeyboardInterrupt:
             print("\n[interrupted] progress saved; rerun the same command to resume")
             raise
@@ -201,6 +207,8 @@ if __name__ == "__main__":
                    help="explicit output CSV (default: <tag>_run.csv)")
     g.add_argument("--no-resume", action="store_true",
                    help="ignore existing output and start fresh")
+    g.add_argument("--correction", action="store_true",
+                   help="pass each generated plan through the iterative critic")
 
     p = sub.add_parser("plans", help="structural comparison vs expert plans")
     p.add_argument("--runfile", required=True)
@@ -216,7 +224,8 @@ if __name__ == "__main__":
         generate_plan(args.testfile, tag=args.tag,
                       dual_prompt=not args.single_prompt,
                       resume=not args.no_resume,
-                      outfile=args.outfile)
+                      outfile=args.outfile,
+                      correction=args.correction)
     elif args.cmd == "plans":
         evaluate_plans(args.runfile, truthfile=args.truthfile)
     elif args.cmd == "score":
