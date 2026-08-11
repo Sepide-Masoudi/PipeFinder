@@ -18,3 +18,9 @@ Backend/__pycache__/models.cpython-311.pyc
 __pycache__/
 *.pyc
 .env
+.venv/
+.env
+__pycache__/
+*.pyc
+*.pyc
+.DS_Store
