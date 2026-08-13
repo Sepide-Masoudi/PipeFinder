@@ -1,0 +1,38 @@
+{
+  "overall": {
+    "n": 99,
+    "execution_accuracy": 0.101,
+    "precision_mean": 0.172,
+    "recall_mean": 0.2737,
+    "execution_error_rate": 0.3939
+  },
+  "by_difficulty": {
+    "challenging": {
+      "n": 20,
+      "execution_accuracy": 0.05,
+      "precision_mean": 0.1502,
+      "recall_mean": 0.1,
+      "execution_error_rate": 0.7
+    },
+    "moderate": {
+      "n": 50,
+      "execution_accuracy": 0.04,
+      "precision_mean": 0.1115,
+      "recall_mean": 0.2419,
+      "execution_error_rate": 0.34
+    },
+    "simple": {
+      "n": 29,
+      "execution_accuracy": 0.2414,
+      "precision_mean": 0.2915,
+      "recall_mean": 0.4483,
+      "execution_error_rate": 0.2759
+    }
+  },
+  "reasons": {
+    "row_mismatch": 44,
+    "execution_error": 39,
+    "ok_extra_columns_ignored": 10,
+    "generated_empty": 6
+  }
+}
