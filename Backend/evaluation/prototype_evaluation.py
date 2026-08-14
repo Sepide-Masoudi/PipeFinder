@@ -111,7 +111,13 @@ def generate_plan(testfile: str = os.path.join("Test Files", "prototype_eval.csv
         try:
             response = agent.invoke({"query": row["query"],
                                      "evidence": row["evidence"]})["output"]
-            if correction:
+            # Option C: detect explicit abstention BEFORE critic/execution
+            _is_abstention = False
+            if os.getenv("ABSTENTION", "0") == "1":
+                _rstr = str(response).lower()
+                if '"infeasible"' in _rstr and "true" in _rstr:
+                    _is_abstention = True
+            if correction and not _is_abstention:
                 from Backend.Agent import critic
                 _q = (f"The query i want to solve: {row['query']}, "
                       f"some additional information: {row['evidence']}")

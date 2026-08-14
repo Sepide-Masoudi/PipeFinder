@@ -1,3 +1,4 @@
+import os
 import json
 
 import requests
@@ -8,6 +9,8 @@ from langchain_core.prompts import PromptTemplate, ChatPromptTemplate
 from Backend import models
 from Backend.Agent import execute, critic
 from Backend.RAG import retriever
+
+_ABSTENTION = os.getenv("ABSTENTION", "0") == "1"
 
 
 @tool(parse_docstring=True)
@@ -369,6 +372,27 @@ def init_agent(dual_prompt=True):
                     3. transfrom the output to fit the schema with the format_output tool
 
                     Directly return the result of the format_output tool !
+        """
+    if _ABSTENTION:
+        sys_prompt = sys_prompt + """
+
+                    FEASIBILITY CHECK (IMPORTANT):
+                    The ONLY transformation operations available in this system are:
+                    retrieve, filter, sum, max, min, count, combine (join), returnResult.
+                    Operations such as subtraction, multiplication, division, ratios,
+                    percentages, differences, or SQL-style subqueries are NOT available
+                    and cannot be constructed from the available operations.
+
+                    Before building a plan, determine whether the query can be fully and
+                    correctly answered using ONLY the available operations listed above.
+                    If it CANNOT — for example if it requires computing a difference, a
+                    ratio, a percentage, a product, or a subquery — then do NOT invent,
+                    approximate, or substitute the missing operation. Instead, your FINAL
+                    answer must be exactly this JSON and nothing else:
+                    {{"infeasible": true, "reason": "<name the specific required operation that is unavailable>"}}
+
+                    Only if the query IS fully answerable with the available operations,
+                    proceed with the normal plan and return the format_output result.
         """
     if dual_prompt:
         human_prompt = "The query i want to solve: {query},some additional information:{evidence}"
