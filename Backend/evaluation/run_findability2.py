@@ -1,0 +1,84 @@
+"""Findability eval on Gemini — products AND transformations, enrichment on/off.
+  PGCollection=pipefinder_metadata python run_findability2.py --mode transformations --input query --tag trON_query
+  PGCollection=pipefinder_bare     python run_findability2.py --mode transformations --input steps --tag trOFF_steps
+  PGCollection=pipefinder_metadata python run_findability2.py --mode products --input both --tag enrON_both
+"""
+import os, sys, argparse, ast, re, pandas as pd
+from tqdm import tqdm
+sys.path.insert(0, os.path.abspath(os.path.join(os.getcwd(), "..", "..")))
+from Backend import models
+from Backend.RAG.retriever import _init_bm25
+from langchain_classic.retrievers import EnsembleRetriever
+
+FILTERS = {"products": {"filter": {"type": {"$eq": "products"}}},
+           "transformations": {"filter": {"type": {"$eq": "function"}}}}
+
+GT_COLS = {"products": ["products", "product", "names", "name"],
+           "transformations": ["transformations", "function", "functions"]}
+IN_COLS = {"query": ["query", "question"], "steps": ["step", "sub_query"],
+           "both": ["query"]}  # 'both' = query + step concatenated
+
+def parse_gt(v):
+    if isinstance(v, list): return v
+    s = str(v).strip()
+    if s.startswith("["):
+        try: return ast.literal_eval(s)
+        except Exception: pass
+    return [s]
+
+def doc_name(d):
+    n = d.metadata.get("name", "")
+    if n: return str(n)
+    m = re.search(r"function name:\s*([A-Za-z_]+)", d.page_content)
+    return m.group(1) if m else ""
+
+def retrieve(query, mode, k=5):
+    filt = FILTERS[mode]
+    vs = models.getVectorStore()
+    r  = vs.as_retriever(search_kwargs=filt, k=k)
+    bm = _init_bm25(filt, None)
+    docs = EnsembleRetriever(k=k, retrievers=[bm, r], weights=[0.7, 0.3]).invoke(query)
+    return [doc_name(d).lower() for d in docs]
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--mode", default="products", choices=["products", "transformations"])
+    ap.add_argument("--input", default="query", choices=["query", "steps", "both"])
+    ap.add_argument("--tag", required=True); ap.add_argument("--file", default=None)
+    ap.add_argument("--k", type=int, default=5)
+    a = ap.parse_args()
+
+    stem = "products" if a.mode == "products" else "transformation"
+    suffix = "query" if a.input in ("query", "both") else "steps"
+    f = a.file or f"Test Files/{stem}_retrieval_{suffix}.csv"
+    df = pd.read_csv(f)
+
+    gt_col = next((c for c in GT_COLS[a.mode] if c in df.columns), None)
+    in_col = next((c for c in IN_COLS[a.input] if c in df.columns), None)
+    if not gt_col or not in_col:
+        print("COLUMNS:", list(df.columns), "| gt:", gt_col, "| in:", in_col); return
+    has_step = "step" in df.columns
+    print(f"mode={a.mode} input={a.input} | in_col='{in_col}' gt_col='{gt_col}'"
+          + (" (+step)" if a.input == "both" and has_step else ""))
+
+    hits, mrrs, ems, got = [], [], [], []
+    for _, row in tqdm(df.iterrows(), total=len(df)):
+        gt = [str(x).lower() for x in parse_gt(row[gt_col])]
+        q = str(row[in_col])
+        if a.input == "both" and has_step:
+            q = f"{q} specifically the step: {row['step']}"
+        try: names = retrieve(q, a.mode, k=a.k)
+        except Exception as e: print("ERR:", str(e)[:100]); names = []
+        hits.append(1.0 if any(g in names for g in gt) else 0.0)
+        mrrs.append(next((1.0/i for i, n in enumerate(names, 1) if n in gt), 0.0))
+        ems.append(1.0 if all(g in names for g in gt) else 0.0)
+        got.append(names)
+
+    df["hit_rate"], df["mrr"], df["exact_match"], df["retrieved_names"] = hits, mrrs, ems, got
+    os.makedirs("runs", exist_ok=True)
+    df.to_csv(f"runs/findability_{a.tag}.csv", index=False)
+    print(f"\n=== {a.tag} | store={os.environ.get('PGCollection','?')} mode={a.mode} input={a.input} k={a.k} ===")
+    print(f"  n={len(df)}  HitRate={df['hit_rate'].mean():.3f}  MRR={df['mrr'].mean():.3f}  ExactMatch={df['exact_match'].mean():.3f}")
+
+if __name__ == "__main__":
+    main()

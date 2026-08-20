@@ -1,0 +1,4 @@
+question_id,query,transformations,hit_rate,mrr,exact_match,retrieved_names
+468,"What is the Simplified Chinese translation of the name of the set ""Eighth Edition""?","[""retrieve"",""filter"",""combine""]",1.0,1.0,1.0,"['retrieve', 'sortby', 'mean', 'sum', 'returnresult', 'filter', 'combine']"
+344,List all the mythic rarity print cards banned in gladiator format.,"[""retrieve"",""filter"",""combine""]",1.0,1.0,1.0,"['filter', 'mean', 'sum', 'min', 'returnresult', 'retrieve', 'max', 'combine']"
+340,Which are the cards that have incredibly powerful foils.,"[""retrieve"",""filter""]",1.0,0.5,1.0,"['sortby', 'retrieve', 'mean', 'sum', 'max', 'min', 'returnresult', 'filter']"
