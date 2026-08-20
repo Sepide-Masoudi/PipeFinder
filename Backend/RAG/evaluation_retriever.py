@@ -28,7 +28,7 @@ def getEvaluationChainFunc( config, query, collection=None):
         retriever = vector_store.as_retriever(k=5)
 
 
-    config = {"filter": {"type": {"$eq": "function_NoManual2"}}}
+    config = {"filter": {"type": {"$eq": "function"}}}
     bm25_retriever = _init_bm25(config, collection)
 
     ensemble_retriever = EnsembleRetriever(k=5,
@@ -165,7 +165,7 @@ def productRetriever_eval(query):
         The output should be a valid json with 'name': as the data product name and 'reason':
     """
     mod_query = f"I am looking for data products that can answer the query: '{query}'"
-    config = {"filter": {"type": {"$eq": "product"}}}
+    config = {"filter": {"type": {"$eq": "products"}}}
 
     return getEvaluationChain(sys_prompt, config,mod_query)
 
@@ -177,21 +177,21 @@ def productRetriever_eval_both(query,step):
         The output should be a valid json with 'name': as the data product name and 'reason':
     """
     mod_query = f"I am looking for data products that can answer the query: '{query}', specifically the step:{step}"
-    config = {"filter": {"type": {"$eq": "product"}}}
+    config = {"filter": {"type": {"$eq": "products"}}}
 
     return getEvaluationChain(sys_prompt, config,mod_query)
 
 
 def functionRetriever_eval(query,type):
 
-    config = {"filter": {"type": {"$eq": "function_NoManual2"}}}
+    config = {"filter": {"type": {"$eq": "function"}}}
     return getEvaluationChainFunc(config,query)
 
 
 def functionRetriever_hybrid(query,type):
 
     mod_query = f"I am looking for a function that can solve the following problem for me :{query}"
-    config = {"filter": {"type": {"$eq": "function_NoManual2"}}}
+    config = {"filter": {"type": {"$eq": "function"}}}
     return getEvaluationChainFunc( config,mod_query)
 
 def multilevelRetriever(query):
@@ -202,5 +202,5 @@ def multilevelRetriever(query):
         The output should be a valid json with 'name': as the data product name and 'reason': where reason should be a short explanation as to why it is the ocrrect dataset
         """
     mod_query = f"I am looking for data products that can answer the query :{query}"
-    config = {"filter": {"type": {"$eq": "product"}}}
+    config = {"filter": {"type": {"$eq": "products"}}}
     return getMultiLevelEvaluation(sys_prompt,config,mod_query)
