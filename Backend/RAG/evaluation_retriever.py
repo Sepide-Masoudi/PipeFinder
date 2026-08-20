@@ -95,17 +95,19 @@ def getMultiLevelEvaluation( prompt, config,query):
 
     if "collection_name" in response:
         collection = response["collection_name"]
+    elif "collection" in response:
+        collection = response["collection"]
     else:
         collection = response["name"]
 
     if config is None:
-        config = {"collection_name": {"$eq": collection}}
+        config = {"collection": {"$eq": collection}}
         vec = models.getVectorStore()
         standard_retriever = vec.as_retriever()
     else:
         vec = models.getVectorStore()
-        standard_retriever = vec.as_retriever(search_kwargs={"filter": {"type": {"$eq": "name_2"}}})
-        config = {"filter": {"collection_name": {"$eq": collection}}}
+        standard_retriever = vec.as_retriever(search_kwargs={"filter": {"type": {"$eq": "products"}}})
+        config = {"filter": {"collection": {"$eq": collection}}}
 
     collection_only_retriever = models.getVectorStore().as_retriever(search_kwargs=config)
 
@@ -114,8 +116,9 @@ def getMultiLevelEvaluation( prompt, config,query):
                                            weights=[0.7, 0.3])
 
     reorder = LongContextReorder()
-    docs = ensemble_retriever.invoke(query)
-    docs = [doc.page_content for doc in docs]
+    _doc_objs = ensemble_retriever.invoke(query)
+    _names = [d.metadata.get("name", "") for d in _doc_objs]
+    docs = [doc.page_content for doc in _doc_objs]
     fdocs = reorder.transform_documents(docs)
     fdocs = "\n\n".join(doc for doc in fdocs)
 
@@ -125,7 +128,7 @@ def getMultiLevelEvaluation( prompt, config,query):
         ("human", query),
     ]
     llm = models.get_structured_LLM()
-    return {"response": llm.invoke(messages)["name"], "docs": docs}
+    return {"response": llm.invoke(messages)["name"], "docs": docs, "names": _names}
 
 
 def getEvaluationChain(sys_prompt, config, query,collection=None):
